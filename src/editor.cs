@@ -334,10 +334,7 @@ public class MainForm : Form {
         Color.FromArgb(0x7D,0x5B,0x9D), Color.FromArgb(0xB0,0x8A,0x3E),
         Color.FromArgb(0xA3,0x3B,0x30) };
     // 显示顺序：白蓝紫红金（红=金档 id + 红标记，金=金档 id）
-    static readonly string[] QN = new string[] { "白", "蓝", "紫", "红", "金" };
-    static int QToDelta(int q) { return q >= 3 ? 3 : q; }
-    static bool QIsRed(int q) { return q == 3; }
-    static int QFromEnc(int baseQ, int delta, bool red) { if (red) return 3; int q = baseQ + delta; if (q < 0) q = 0; if (q > 3) q = 3; return q == 3 ? 4 : q; }
+    static readonly string[] QN = new string[] { "白", "蓝", "紫", "金", "红" };
 
     Font fDisplay, fBody, fSmall, fMono;
     GameData g;
@@ -740,7 +737,7 @@ public class MainForm : Form {
         WeaponSlot w = st.weapons[idx];
         WeaponDef def = WeaponOf(w.id);
         int delta = WeaponDelta(w.id);
-        int q = def != null ? QFromEnc(def.quality, delta, w.red) : (w.red ? 3 : 0);
+        int q = w.red ? 4 : (def != null ? Math.Min(def.quality + delta, 4) : 0);
         bool h = Hover(r);
         Fill(gr, r, h ? Color.FromArgb(0xF7, 0xF3, 0xED) : FieldBg, 10);
         Stroke(gr, r, h ? Accent : Line, 10);
@@ -890,9 +887,10 @@ public class MainForm : Form {
         dropCur = 0; dropGeneric = done; screen = 4; Invalidate();
     }
     void ChooseDrop(int idx) {
+        int ret = dropReturn;
         var f = dropGeneric; dropGeneric = null;
         if (f != null) f(dropItems[idx].id);
-        screen = 1; Invalidate();
+        screen = ret; Invalidate();
     }
 
     void PickCharm(int idx) {
@@ -954,7 +952,7 @@ public class MainForm : Form {
         WeaponDef def = WeaponOf(w.id);
         wBase = def != null ? def.id : -1;
         wCat = def != null && def.catalyst ? "触媒" : "武器";
-        wQuality = def != null ? QFromEnc(def.quality, WeaponDelta(w.id), w.red) : (w.red ? 3 : 0);
+        wQuality = w.red ? 4 : (def != null ? Math.Min(def.quality + WeaponDelta(w.id), 4) : 0);
         wSkill = w.skill > 0 && w.skill != -1 && w.skill != unchecked((int)0xFFFFFFFF) ? w.skill : -1;
         wSpells[0] = w.spells[0] == -1 || w.spells[0] == unchecked((int)0xFFFFFFFF) ? -1 : w.spells[0];
         wSpells[1] = w.spells[1] == -1 || w.spells[1] == unchecked((int)0xFFFFFFFF) ? -1 : w.spells[1];
@@ -975,7 +973,8 @@ public class MainForm : Form {
     void PickQuality() {
         WeaponDef def = FindWeapon(wBase); if (def == null) return;
         var list = new List<PickItem>();
-        for (int q = 0; q <= 4; q++) list.Add(new PickItem(q, QN[q], ""));
+        for (int q = def.quality; q <= 3; q++) list.Add(new PickItem(q, QN[q], ""));
+        if (def.quality == 2) list.Add(new PickItem(4, "红", ""));
         OpenDropdown(list, delegate (int id) { wQuality = id; screen = 2; Invalidate(); });
     }
     void PickSkill() {
@@ -1007,9 +1006,8 @@ public class MainForm : Form {
         WeaponDef def = FindWeapon(wBase);
         if (def == null) { SetStatus("先选择武器"); return; }
         WeaponSlot w = st.weapons[wIdx];
-        w.red = QIsRed(wQuality);
-        int delta = QToDelta(wQuality) - def.quality; if (delta < 0) delta = 0;
-        w.id = def.id + delta;
+        w.red = (wQuality == 4);
+        w.id = def.id + ((wQuality == 4 ? 3 : wQuality) - def.quality);
         w.qcode = w.red ? 3 : 0;
         for (int j = 0; j < 3; j++) w.affixes[j] = wAffixes[j] < 0 ? -1 : wAffixes[j];
         for (int j = 0; j < 2; j++) w.spells[j] = wSpells[j] < 0 ? -1 : wSpells[j];
