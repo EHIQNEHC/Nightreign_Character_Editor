@@ -1,0 +1,2 @@
+# Nightreign_Character_Editor
+编辑黑夜君临局内角色数据，用于存档替换
