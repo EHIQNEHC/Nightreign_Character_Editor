@@ -8,7 +8,7 @@ Windows系统（很显然）
 
 ## 启动
 
-双击 `黑夜君临局内角色编辑器.exe`，或把 `.sl2` 存档拖到程序上。
+双击 `Nightreign_Character_Editor.exe`，或把 `.sl2` 存档拖到程序上。
 
 
 ## 功能
